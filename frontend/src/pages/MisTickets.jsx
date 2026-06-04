@@ -24,10 +24,40 @@ const MisTickets = () => {
   const [mostrarModal, setMostrarModal]                  = useState(false);
   const [filtroEstado, setFiltroEstado]                  = useState('todos');
 
-  // useEffect: cargar tickets al montar el componente
   useEffect(() => {
     cargarTickets();
   }, [cargarTickets]);
+
+  // 1. AQUÍ COLOCAMOS LA FUNCIÓN PARA RESOLVER EL TICKET
+const handleResolverTicket = async (e, id) => {
+    e.preventDefault(); 
+    e.stopPropagation(); // ¡CRUCIAL! Esto evita que el clic choque con el enlace de la tarjeta
+
+    try {
+      // 1. Buscamos la "llave" de tu sesión activa
+      const token = localStorage.getItem('token'); 
+
+      // 2. Enviamos la petición incluyendo la autorización de seguridad
+      const respuesta = await fetch(`http://localhost:5000/api/tickets/${id}/estado`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` // Enviamos el token al backend
+        },
+        body: JSON.stringify({ estado: 'resuelto' })
+      });
+
+      if (respuesta.ok) {
+        alert('¡Ticket resuelto exitosamente!');
+        cargarTickets(); // Recarga la lista para que cambie de color
+      } else {
+        alert('El servidor rechazó la acción. Revisa la consola.');
+      }
+    } catch (error) {
+      console.error("Error al resolver:", error);
+      alert('Hubo un error de conexión al resolver el ticket.');
+    }
+  };
 
   const ticketsFiltrados = filtroEstado === 'todos'
     ? tickets
@@ -36,6 +66,7 @@ const MisTickets = () => {
   if (cargando) return <div className="loading">Cargando tickets...</div>;
   if (error)    return <div className="alert alert-error">{error}</div>;
 
+  // AQUÍ EMPIEZA EL HTML (JSX)
   return (
     <div className="page-container">
       <div className="page-header">
@@ -48,7 +79,6 @@ const MisTickets = () => {
         </button>
       </div>
 
-      {/* Filtros por estado */}
       <div className="filtros">
         {['todos', 'abierto', 'en_progreso', 'resuelto', 'cerrado'].map((estado) => (
           <button
@@ -61,7 +91,6 @@ const MisTickets = () => {
         ))}
       </div>
 
-      {/* Lista de tickets */}
       {ticketsFiltrados.length === 0 ? (
         <div className="empty-state">
           <p>No hay solicitudes {filtroEstado !== 'todos' ? `con estado "${filtroEstado}"` : ''}.</p>
@@ -69,17 +98,32 @@ const MisTickets = () => {
       ) : (
         <div className="ticket-grid">
           {ticketsFiltrados.map((ticket) => (
-            <Link key={ticket.id} to={`/tickets/${ticket.id}`} className="ticket-card-link">
+            <Link key={ticket.id} to={`/tickets/${ticket.id}`} className="ticket-card-link" style={{textDecoration: 'none', color: 'inherit'}}>
               <div className={`ticket-card ${PRIORIDAD_COLOR[ticket.prioridad]}`}>
-                <div className="ticket-card-header">
+                <div className="ticket-card-header" style={{display: 'flex', justifyContent: 'space-between'}}>
                   <span className="ticket-id">#{ticket.id}</span>
                   <span className={`badge ${BADGE_COLOR[ticket.estado]}`}>{ticket.estado}</span>
                 </div>
                 <h3 className="ticket-titulo">{ticket.titulo}</h3>
                 <p className="ticket-categoria">{ticket.categoria || 'General'}</p>
-                <div className="ticket-card-footer">
-                  <span>Prioridad: {ticket.prioridad}</span>
-                  <span>{new Date(ticket.createdAt).toLocaleDateString('es-CO')}</span>
+                
+                <div className="ticket-card-footer" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '15px'}}>
+                  <div>
+                    <span style={{marginRight: '10px'}}>Prioridad: <strong>{ticket.prioridad}</strong></span>
+                    <span style={{fontSize: '0.85em', color: '#666'}}>{new Date(ticket.createdAt).toLocaleDateString('es-CO')}</span>
+                  </div>
+                  
+                  {/* 2. AQUÍ COLOCAMOS EL BOTÓN EN EL HTML */}
+                  {ticket.estado !== 'resuelto' && ticket.estado !== 'cerrado' && (
+                    <button 
+                      className="btn btn-success" 
+                      onClick={(e) => handleResolverTicket(e, ticket.id)}
+                      style={{backgroundColor: '#28a745', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer'}}
+                    >
+                      ✔ Resolver
+                    </button>
+                  )}
+
                 </div>
               </div>
             </Link>
@@ -87,7 +131,6 @@ const MisTickets = () => {
         </div>
       )}
 
-      {/* Modal para crear nuevo ticket */}
       {mostrarModal && (
         <NuevoTicketModal onClose={() => setMostrarModal(false)} />
       )}

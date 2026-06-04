@@ -9,7 +9,6 @@ import Login      from './pages/Login';
 import MisTickets from './pages/MisTickets';
 import Inventario from './pages/Inventario';
 
-// Layout que envuelve las paginas protegidas con la barra de navegacion
 const AppLayout = () => (
   <>
     <Navbar />
@@ -19,7 +18,6 @@ const AppLayout = () => (
   </>
 );
 
-// Pagina de acceso no autorizado
 const NoAutorizado = () => (
   <div className="page-container">
     <h1>Acceso no autorizado</h1>
@@ -32,14 +30,10 @@ const App = () => (
     <TicketProvider>
       <BrowserRouter>
         <Routes>
-          {/* Ruta publica */}
           <Route path="/login" element={<Login />} />
           <Route path="/no-autorizado" element={<NoAutorizado />} />
 
-          {/* Rutas protegidas con layout */}
           <Route element={<AppLayout />}>
-
-            {/* Todos los roles autenticados */}
             <Route
               path="/mis-tickets"
               element={
@@ -48,8 +42,6 @@ const App = () => (
                 </PrivateRoute>
               }
             />
-
-            {/* Solo admin_ti */}
             <Route
               path="/inventario"
               element={
@@ -58,10 +50,8 @@ const App = () => (
                 </PrivateRoute>
               }
             />
-
           </Route>
 
-          {/* Redireccion raiz */}
           <Route path="/" element={<Navigate to="/mis-tickets" replace />} />
           <Route path="*" element={<Navigate to="/mis-tickets" replace />} />
         </Routes>
